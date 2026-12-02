@@ -3,7 +3,13 @@
 # no AWS credentials are needed: the provider is mocked and every run only plans.
 #
 # Every run that overrides `projects` repeats both committed keys with their committed values,
-# changing only the field the case names, because several files index both keys directly.
+# because several files index both keys directly, and changes only the tested list entry. Three
+# runs also set the named trust flag: `environment_and_ref_entries_pass` (apply list and
+# `apply_trusts_main`: the pass case trusts the branch subject alongside the new entries),
+# `apply_list_rejects_empty_with_trust_flag_default` (apply list and `apply_trusts_main`) and
+# `plan_list_rejects_empty_with_trust_flag_default` (plan list and `plan_trusts_pull_request`):
+# the two empty-string cases show the shape check holds even with the trust flag at its default
+# of true.
 
 mock_provider "aws" {
   # Without a well-formed ARN the mock gives each policy a random one at plan time, and the
@@ -19,6 +25,7 @@ mock_provider "aws" {
 # anywhere, so this is not the real-secret-from-a-file case bounty_infra_secrets.tf forbids.
 variables {
   bootstrap_bucket_name          = "placeholder-bootstrap-bucket"
+  findings_bucket_name           = "placeholder-findings-bucket"
   github_organization            = "placeholder-org"
   bedrock_rag_source_bucket_name = "placeholder-rag-source-bucket"
   bounty_infra_vultr_api_key     = "placeholder-not-a-real-key"
@@ -279,6 +286,96 @@ run "apply_list_rejects_8" {
         plan_role                = true
         oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
         extra_oidc_subjects      = ["pull_request"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["ref:refs/heads/main", "environment:pr-plan"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Apply list, trust flag at its committed false: space right after `environment:`.
+run "apply_list_rejects_9" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["environment: production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["ref:refs/heads/main", "environment:pr-plan"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Apply list, trust flag at its committed false: nothing after `ref:refs/`.
+run "apply_list_rejects_10" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["ref:refs/"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["ref:refs/heads/main", "environment:pr-plan"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Apply list, trust flag at its committed false: embedded newline.
+run "apply_list_rejects_11" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["environment:production\nscan"]
         apply_trusts_main        = false
         extra_plan_oidc_subjects = ["environment:infra-plan"]
         plan_trusts_pull_request = false
@@ -560,6 +657,96 @@ run "plan_list_rejects_8" {
         extra_oidc_subjects      = ["environment:production"]
         apply_trusts_main        = false
         extra_plan_oidc_subjects = ["pull_request"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Plan list, trust flag at its committed false: space right after `environment:`.
+run "plan_list_rejects_9" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["environment:production", "environment:scan"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment: production"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Plan list, trust flag at its committed false: nothing after `ref:refs/`.
+run "plan_list_rejects_10" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["environment:production", "environment:scan"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["ref:refs/"]
+        plan_trusts_pull_request = false
+      }
+    }
+  }
+
+  expect_failures = [var.projects]
+}
+
+# Plan list, trust flag at its committed false: embedded newline.
+run "plan_list_rejects_11" {
+  command = plan
+
+  variables {
+    projects = {
+      "bounty-infra" = {
+        repo_name                = "bounty-infra"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bounty-infra@1257336927"
+        extra_oidc_subjects      = ["environment:production", "environment:scan"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:infra-plan"]
+        plan_trusts_pull_request = false
+      }
+      "bedrock-serverless-rag" = {
+        repo_name                = "bedrock-serverless-rag"
+        plan_role                = true
+        oidc_subject_prefix      = "repo:glunk-works@295891085/bedrock-serverless-rag@1253604712"
+        extra_oidc_subjects      = ["environment:production"]
+        apply_trusts_main        = false
+        extra_plan_oidc_subjects = ["environment:production\nscan"]
         plan_trusts_pull_request = false
       }
     }

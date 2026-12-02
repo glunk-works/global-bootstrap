@@ -77,15 +77,36 @@ resource "aws_kms_key" "state_key" {
 # ---------------------------------------------------------
 # 3. Centralized Vulnerability Findings Storage
 # ---------------------------------------------------------
+# Guard: a plan that destroys or replaces this key fails at plan time while this block stays
+# at this address. Every object in the findings archive is encrypted with it by default, so
+# scheduling it for deletion or replacing it leaves the archive unreadable even with the bucket
+# intact.
+# The guard ends there: deleting the resource block (or replacing it with a `removed` block), or
+# renaming the address without a `moved` block, lifts it, so any diff touching this resource's
+# address needs the same review as deleting the lifecycle line below.
 resource "aws_kms_key" "findings_key" {
   description             = "KMS Key for Bug Bounty Findings S3 Bucket"
   deletion_window_in_days = 30
   enable_key_rotation     = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
+# Guard: a plan that destroys or replaces this bucket fails at plan time while this block stays
+# at this address. It holds the findings archive; force_destroy = false only stops a destroy at
+# apply time, after the plan was approved.
+# The guard ends there: deleting the resource block (or replacing it with a `removed` block), or
+# renaming the address without a `moved` block, lifts it, so any diff touching this resource's
+# address needs the same review as deleting the lifecycle line below.
 resource "aws_s3_bucket" "findings_bucket" {
   bucket        = var.findings_bucket_name
   force_destroy = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "findings_encryption" {

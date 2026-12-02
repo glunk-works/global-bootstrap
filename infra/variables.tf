@@ -18,7 +18,6 @@ variable "bootstrap_bucket_name" {
 variable "findings_bucket_name" {
   description = "The globally unique name for the centralized bug bounty findings bucket."
   type        = string
-  default     = "glunk-works-bounty-findings-archive"
 }
 
 variable "github_organization" {
