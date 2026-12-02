@@ -162,6 +162,32 @@ variable "projects" {
     error_message = "A project with plan_role = true and plan_trusts_pull_request = false must list at least one extra_plan_oidc_subjects entry."
   }
 
+  # The two count validations above only mean something if each entry can match a subject a
+  # job presents: a list holding one empty string passes a count of one, yet renders the bare
+  # prefix plus a colon, so the role is assumable by nothing (#74). Each entry must be an
+  # `environment:<name>` or a `ref:refs/<ref>` context; any other entry renders a subject no
+  # job presents, or one this list must not trust (`pull_request` is only ever trusted through
+  # plan_trusts_pull_request). A shape check, not proof that some job presents the subject.
+  validation {
+    condition = alltrue(flatten([
+      for k, v in var.projects : [
+        for s in v.extra_oidc_subjects :
+        can(regex("^(environment:\\S(.*\\S)?|ref:refs/\\S+)$", s))
+      ]
+    ]))
+    error_message = "Every extra_oidc_subjects entry must be 'environment:<name>' (no leading or trailing whitespace) or 'ref:refs/<ref>' (no whitespace): any other entry renders a subject no job presents, or one this list must not trust."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for k, v in var.projects : [
+        for s in v.extra_plan_oidc_subjects :
+        can(regex("^(environment:\\S(.*\\S)?|ref:refs/\\S+)$", s))
+      ]
+    ]))
+    error_message = "Every extra_plan_oidc_subjects entry must be 'environment:<name>' (no leading or trailing whitespace) or 'ref:refs/<ref>' (no whitespace): any other entry renders a subject no job presents, or one this list must not trust."
+  }
+
   # Mirrors bootstrap/oidc-setup.tf's validations for github_oidc_subject_prefixes.
   # Load-bearing in THIS PR specifically: this is the one window in which
   # oidc_subject_prefix exists while both roles' operators are still StringLike,
