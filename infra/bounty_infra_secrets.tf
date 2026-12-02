@@ -9,13 +9,28 @@
 # bounty-infra's scan Environment, updated there without an apply.
 #
 # Supplying the values: the variables have no default, so every host plan and apply of this
-# module asks for both. Set them from a prompt that does not echo, never from a tfvars
-# file or a CI variable, for example in PowerShell:
+# module needs both. They are never set from a tfvars file (infra/terraform.tfvars included)
+# or a CI variable. Both values are single-line; the operator key is one SSH public key in
+# authorized_keys format.
+#
+# Routine apply: run scripts/apply.ps1. It reads both current values from SSM Parameter Store
+# as admin-sso (through that permission set, not through a grant in this module) and sets them
+# in its own process environment just before tofu runs, removing them when it exits, so
+# nothing changes in AWS unless value_wo_version changed. To rotate, bump value_wo_version in
+# a merged PR, then run the script with -Rotate, which prompts for the new values with no
+# echo. An apply where a parameter does not exist yet (its backend exists but the parameter
+# was never created, or was deleted to be recreated per the rule below) prompts the same way.
+# The script's prompt is the rotation and creation path for both values; no other is needed.
+#
+# Fresh bootstrap (README Phase 1), which cannot use the script: set them by hand from a
+# prompt that does not echo, for example in PowerShell:
 #   $s = Read-Host -AsSecureString 'bounty_infra_vultr_api_key'
-#   $env:TF_VAR_bounty_infra_vultr_api_key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+#   $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
+#   $env:TF_VAR_bounty_infra_vultr_api_key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)
+#   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)
 #   ... (the same for the other one) ...
 #   tofu apply
-#   Remove-Item Env:TF_VAR_bounty_infra_*; Remove-Variable s
+#   Remove-Item Env:TF_VAR_bounty_infra_*; Remove-Variable s, b
 #
 # A value is only rewritten when its value_wo_version changes: bump it on rotation. A null
 # value_wo is not an option (the provider refuses the plan), which is why there is no
