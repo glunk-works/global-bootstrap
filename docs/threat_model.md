@@ -16,7 +16,8 @@ a behavior change, applied by hand with `tofu apply`.
    Anything that can change what subject a repo presents (a repo transfer, a renamed repo, a new
    Environment) changes who can assume a role, with no diff in this repo.
 2. **PR-triggered code to credentials.** Workflow edits in a PR run in that PR. Only the
-   read-only plan role is assumable from `:pull_request`.
+   read-only plan role is assumable from `:pull_request`. The bootstrap plan role (this repo's
+   own plan) is assumable only from the `pr-plan` Environment subject.
 3. **CI role to IAM.** Roles that can create roles are a path to account admin unless bounded.
 4. **Plan role to state.** Plan roles read state, and state can hold secrets.
 5. **Local apply.** Applied by a human with AWS SSO credentials. Nothing is applied by CI here.
@@ -31,6 +32,7 @@ a behavior change, applied by hand with `tofu apply`.
 | CI role escalates via IAM | Permissions boundary, role-path scope, `iam:PermissionsBoundary` condition (bedrock-rag only) | `UpdateAssumeRolePolicy` can still rewrite trust; the bedrock-serverless-rag apply role can also create an OpenSearch Serverless access policy whose index rule grants any principal data access on the `bedrock-rag-store` collection, and a policy created under a new name persists across destroy/apply until it is deleted by hand |
 | PR-time or scanner role reads findings | Explicit Deny on findings bucket and key | The scanner writer role has no read Deny on the findings bucket or key: its reads of the findings bucket are bounded only by its `s3:GetObject` Allow scope (`roe/*`, `runs/*`) and its per-scan session policy, and it holds `kms:Decrypt` on the key |
 | Scanner VM tampers with RoE data | Chained role, Deny on `PutObject` to `roe/*`, per-scan session policy | Depends on the session policy staying in the consuming repo |
+| A PR run obtains this repo's plan credentials | The immutable `environment:pr-plan` subject with `StringEquals`, the maintainer's required approval, and grants limited to the bootstrap state object and three data sources, with Denies on the findings archive and the `/bounty-infra/` parameters | Approving any run executes the PR's own code, meaning the workflow and everything under `infra/` (providers, the lock file, data sources), with the role's read credentials and the `BEDROCK_RAG_SOURCE_BUCKET_NAME` secret, and the run's log is public, where masking covers only exact strings; such code can publish the bootstrap state the role reads, which is the whole of this module's recorded configuration, holding the BR-D4-restricted bucket name and the account id though no secret parameter value (the parameters are write-only). The maintainer therefore reads the whole PR diff before approving. Also: a `pr-plan` Environment missing or deleted is recreated with no protection rules by the next run that names it, so the reviewer rule must exist whenever the role does |
 | Plan role reads plaintext state | `encryption {}` planned per consumer (GB-D7) | Not wired for any project yet |
 | Cross-repo literal drift (collection, budget, role path) | Documented in `infra/project_policies.tf` | Surfaces as AccessDenied at apply, not at plan |
 

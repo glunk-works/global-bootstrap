@@ -37,3 +37,8 @@ output "bounty_scanner_s3_writer_role_arn" {
   description = "ARN of the chain-only S3 writer role for bounty-infra's per-scan Vultr VM (SE, BI-D5). Store as the AWS_SCANNER_WRITER_ROLE_ARN secret of bounty-infra's scan Environment."
   value       = aws_iam_role.bounty_scanner_s3_writer.arn
 }
+
+output "bootstrap_plan_role_arn" {
+  description = "ARN of the read-only PR-time plan role for this repo's own infra/. Store as the AWS_PLAN_ROLE_ARN secret of this repo's pr-plan Environment."
+  value       = aws_iam_role.bootstrap_plan_role.arn
+}
