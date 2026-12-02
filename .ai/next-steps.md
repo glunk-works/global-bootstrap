@@ -1,16 +1,15 @@
 # Next steps
 
-**Now:** S1 (Pipeline guardrails and IAM hardening) — implementing; #17, #74, #6 and #89 merged; #30 respec in flight.
+**Now:** S1 (Pipeline guardrails and IAM hardening): implementing. #30, #100 and #103 have merged. Specs for #43, #44 and #68 are next.
 
 **Just done:**
-- Lanes merged: #86 (#17), #87 (#74), #92 (#6) and #96 (#89, `scripts/apply.ps1`). #86 and #92 are applied in AWS through the new script (`fd9d1fa`); #87 needed no apply.
-- Guardrail fixes: #93 lets ship arm auto-merge; #95 brings `scripts/` under the review gate; #98 pins the deployed findings bucket name in `infra/terraform.tfvars`, after the script's first plan would have replaced the findings bucket (declined, nothing applied).
-- Manual tests of `scripts/apply.ps1` run on the maintainer's host and recorded on #96.
-- #30 rewritten to trust only the immutable `environment:pr-plan` subject; the repo's `use_immutable_subject` is on, and the `pr-plan` Environment has the maintainer as its only reviewer.
-- Review findings folded or combined (#100, #101, #102, #103) and the five findings issues closed; plan-sprint placed #100 and #103 in S1, #101 and #102 in S3 (steps 9 and 10), and left #7 and #71 unmilestoned.
+- **Merged lanes:** #108 (#30, read-only PR plan role plus the `bootstrap-plan` workflow, `0dbd497`), #110 (#100, validate runs `tofu test` and parse-checks `apply.ps1`, `73eb0c2`) and #111 (#103, `prevent_destroy` on the findings archive, `f704a69`). The #108 apply planned 2 to add, 0 to change, 0 to destroy.
+- **#113 (`4f884c2`):** `.github/` is now in `code_paths`, so a workflow-only PR gets the review gate.
+- **#7 triage:** retitled as the phased S3-lockfile decision and placed on S3 as step 11, after #56. Its steps 1 and 4 were filed as #106 and #107, both deliberately left unmilestoned. A GB-D draft is posted on #7.
+- **Plan-sprint findings pass:** #109 and #112 combined into #114 (one finding declined, already done by #110) and closed. #114 placed on S1. #71 still held.
 
-**Next:** task #30 — review the #30 respec when its spec session reports (the role must trust exactly `repo:glunk-works@295891085/global-bootstrap@1277277084:environment:pr-plan`, and the plan job must run in `pr-plan`), then prep it as a lane after the maintainer reacts; run #100 as a parallel lane once the maintainer reacts on #100 and approves its spec; #103 follows #30 because both edit `infra/main.tf` and `infra/variables.tf`. #43, #44 and #68 each need the maintainer's reaction on the issue before a spec. Model: opus (architect) for this driver session, which reviews specs, preps lanes and hands over `wowl` commands, never building; sonnet (coder) for each lane.
+**Next:** task #43 — hand over the spec commands for #43, #44 and #68 (the maintainer has reacted on each). Review each posted spec before the maintainer reacts. Then prep the reacted specs as lanes, running file-disjoint ones in parallel (`lane.sh groups 1`). #114 needs the maintainer's reaction on the issue before its spec. Model: opus (architect) for this driver session, which reviews specs, preps lanes and hands over `wowl` commands, and never builds. Sonnet (coder) for each lane.
 
-**HITL Gate: OPEN** — driver session: on resume, state the S1 lane order (#30 and #100 in parallel, then #103; #43, #44 and #68 await the maintainer's reaction on each issue) and wait for the maintainer's go; the driver never builds a task itself.
+**HITL Gate: OPEN** — driver session: on resume, state the S1 order (specs for #43, #44 and #68, lanes in parallel where their files are disjoint; #114 awaits the maintainer reaction on the issue) and wait for the maintainer go; the driver never builds a task itself.
 
 **Pointers:** roadmap `docs/roadmap.md`; sprint plan https://github.com/glunk-works/global-bootstrap/milestone/1
