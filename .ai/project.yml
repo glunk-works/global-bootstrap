@@ -29,9 +29,11 @@ load_bearing_docs:
   - README.md
 
 # Applied by hand with `tofu apply`; IAM and OIDC trust policies decide what every other
-# repo's CI may do in AWS, so every file under infra/ is a behavior change.
+# repo's CI may do in AWS, so every file under infra/ is a behavior change. scripts/ holds the
+# maintainer's local apply tooling (#89), which handles credentials and secrets, so it is gated too.
 code_paths:
   - infra/
+  - scripts/
 
 # `-backend=false` so validate needs no AWS credentials.
 gates:
