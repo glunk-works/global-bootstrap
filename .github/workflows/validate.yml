@@ -19,3 +19,21 @@ jobs:
       - name: Validate
         working-directory: infra
         run: tofu init -backend=false && tofu validate
+      - name: Test
+        working-directory: infra
+        run: tofu test
+      - name: Parse apply.ps1
+        shell: pwsh
+        run: |
+          $errors = $null
+          $tokens = $null
+          $path = Join-Path $env:GITHUB_WORKSPACE 'scripts/apply.ps1'
+          if (-not (Test-Path -LiteralPath $path)) {
+            Write-Host "::error::$path does not exist"
+            exit 1
+          }
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+          foreach ($e in $errors) {
+            Write-Host "::error file=scripts/apply.ps1,line=$($e.Extent.StartLineNumber)::$($e.Message) (line $($e.Extent.StartLineNumber))"
+          }
+          if ($errors.Count -gt 0) { exit 1 }
