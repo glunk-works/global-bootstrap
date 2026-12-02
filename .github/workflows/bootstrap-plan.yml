@@ -1,0 +1,52 @@
+# PR-time `tofu plan` for infra/, on the read-only role in infra/bootstrap_plan_role.tf.
+#
+# The job runs only after the maintainer approves it in the `pr-plan` Environment. An approved
+# run executes the PR's own code, meaning this workflow file and everything under infra/
+# (providers, the lock file, data sources, which run during a -refresh=false plan), with the
+# role's read credentials and the BEDROCK_RAG_SOURCE_BUCKET_NAME secret in its environment, and
+# the run's log is public. So the maintainer reads the whole PR diff, workflow and infra/ alike,
+# before approving. The plan is drift-blind (-refresh=false): the plan scripts/apply.ps1 makes
+# before every apply stays the authoritative one. Nothing here applies.
+name: bootstrap-plan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/bootstrap-plan.yml"
+
+permissions: {}
+
+concurrency:
+  group: bootstrap-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: pr-plan
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
+        with:
+          tofu_version: 1.11.6
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Init
+        run: tofu -chdir=infra init -input=false -lockfile=readonly
+      - name: Plan
+        env:
+          TF_VAR_bedrock_rag_source_bucket_name: ${{ secrets.BEDROCK_RAG_SOURCE_BUCKET_NAME }}
+          TF_VAR_bounty_infra_vultr_api_key: placeholder-not-a-real-key
+          TF_VAR_bounty_infra_operator_ssh_key: placeholder-not-a-real-key
+        run: tofu -chdir=infra plan -input=false -lock=false -refresh=false -var=aws_profile=
