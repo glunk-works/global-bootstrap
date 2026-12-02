@@ -62,9 +62,10 @@ review:
 
 agents:
   enabled: [architect, coder, security-critic, docs-consistency]
-  # [] turns on rule-based critic selection (WB-D41): code_paths picks architect + security-critic,
-  # *.md and load_bearing_docs pick docs-consistency. No pick-list.
-  diff_rule: []
+  # A list turns on rule-based critic selection (WB-D41): code_paths and these extra prefixes pick
+  # architect + security-critic, *.md and load_bearing_docs pick docs-consistency. No pick-list.
+  # .github/ and .devcontainer/ are listed so a workflow- or container-only diff still gets critics.
+  diff_rule: [.github/, .devcontainer/]
 models:
   architect: opus
   coder: sonnet
