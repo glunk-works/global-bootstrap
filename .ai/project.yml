@@ -62,7 +62,9 @@ review:
 
 agents:
   enabled: [architect, coder, security-critic, docs-consistency]
-  diff_rule: null
+  # [] turns on rule-based critic selection (WB-D41): code_paths picks architect + security-critic,
+  # *.md and load_bearing_docs pick docs-consistency. No pick-list.
+  diff_rule: []
 models:
   architect: opus
   coder: sonnet
