@@ -130,13 +130,17 @@ resource "aws_iam_policy" "bounty_infra_plan_policy" {
         # archive — it only interpolates the bucket NAME into a policy document
         # — so denying it outright costs nothing and makes it structurally
         # impossible for a PR-triggered role to read third-party vulnerability
-        # data, even if a later edit adds an Allow here.
+        # data, even if a later edit adds an Allow here. The Deny also covers the
+        # findings KMS key (#6): a plan never needs the key (bounty-infra's state
+        # holds no AWS resources, so a plan refreshes none and never decrypts
+        # findings), so denying it costs nothing.
         Sid    = "DenyBountyFindingsDataAccess"
         Effect = "Deny"
-        Action = "s3:*"
+        Action = ["s3:*", "kms:*"]
         Resource = [
           aws_s3_bucket.findings_bucket.arn,
-          "${aws_s3_bucket.findings_bucket.arn}/*"
+          "${aws_s3_bucket.findings_bucket.arn}/*",
+          aws_kms_key.findings_key.arn
         ]
       }
     ]
