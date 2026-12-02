@@ -65,3 +65,14 @@ Environments drops the branch subject, so the role is reachable only through tho
 approvals. A validation refuses an apply role left with no subject. bounty-infra sets `false`:
 its apply job runs under `production` and its scan job under `scan`; no other workflow there
 assumes the role.
+
+## GB-D10: global-bootstrap's own PR plan runs on a dedicated read-only role behind pr-plan (#30)
+
+The PR plan for `infra/` runs on `github-actions-global-bootstrap-plan`, a dedicated role in
+`infra/bootstrap_plan_role.tf`, not a `var.projects` entry, which would also create an apply
+role. It trusts only the immutable `environment:pr-plan` subject, written as a literal, with
+`StringEquals`. The plan is `-refresh=false`, so the role needs no read of the findings bucket
+or the `/bounty-infra/` parameters, and GB-D8 holds; both are denied outright. The trade-off is
+a drift-blind PR plan: the plan `scripts/apply.ps1` makes stays authoritative. The maintainer's
+approval of a run is approval to execute the PR's workflow and `infra/` code with the role's
+read credentials, so it follows a read of the whole PR diff.

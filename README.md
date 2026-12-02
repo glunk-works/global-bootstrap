@@ -103,6 +103,17 @@ The script refuses a dirty tree or a `HEAD` other than `origin/main`, plans to a
 
 ---
 
+## PR plan
+
+PRs that touch `infra/` run `bootstrap-plan`, which waits for the maintainer's approval in the `pr-plan` Environment and then prints a `-refresh=false` plan in its job log. It never applies, and the plan `scripts/apply.ps1` shows remains the one to apply from. Approving a run executes the PR's own workflow and `infra/` code with the role's credentials, so read the whole PR diff before approving. See the [threat model](docs/threat_model.md).
+
+One-time setup by the maintainer:
+
+1. Create the `pr-plan` Environment with the maintainer as required reviewer before any PR carrying this workflow is opened (a run naming a missing Environment creates it unprotected), and confirm it still carries that rule before the apply that creates the role.
+2. After that apply, set its two secrets: `AWS_PLAN_ROLE_ARN` (from the `bootstrap_plan_role_arn` output) and `BEDROCK_RAG_SOURCE_BUCKET_NAME`.
+
+---
+
 ## Application Integration Guide
 
 To connect your application repositories (e.g., `tri-loop-dev`, `resume-optimizer`) to this global infrastructure, you must configure their state backends and CI/CD pipelines.
