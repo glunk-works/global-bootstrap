@@ -1,5 +1,7 @@
 # Local .terraform directories
 **/.terraform/*
+# the dev-App container sets TF_DATA_DIR=.terraform-devcontainer
+**/.terraform-devcontainer/
 
 # OpenTofu / Terraform state files
 *.tfstate
