@@ -171,16 +171,6 @@ variable "projects" {
   validation {
     condition = alltrue(flatten([
       for k, v in var.projects : [
-        for s in v.extra_oidc_subjects :
-        can(regex("^(environment:\\S(.*\\S)?|ref:refs/\\S+)$", s))
-      ]
-    ]))
-    error_message = "Every extra_oidc_subjects entry must be 'environment:<name>' (no leading or trailing whitespace) or 'ref:refs/<ref>' (no whitespace): any other entry renders a subject no job presents, or one this list must not trust."
-  }
-
-  validation {
-    condition = alltrue(flatten([
-      for k, v in var.projects : [
         for s in v.extra_plan_oidc_subjects :
         can(regex("^(environment:\\S(.*\\S)?|ref:refs/\\S+)$", s))
       ]
