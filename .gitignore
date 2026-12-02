@@ -30,3 +30,6 @@ Thumbs.db
 
 .env
 *.env/
+
+# way-of-working's local session cursor (git-ignored by the plugin's contract)
+.ai/state.json
