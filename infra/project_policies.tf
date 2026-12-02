@@ -345,6 +345,7 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         Action   = ["aoss:CreateAccessPolicy", "aoss:UpdateAccessPolicy"]
         Resource = "*"
         Condition = {
+          # Keep aoss:index under plain StringEquals; never wrap it in a ForAllValues: or ForAnyValue: qualifier.
           StringEquals = {
             "aoss:index" = "bedrock-rag-store/*"
           }
@@ -459,8 +460,8 @@ resource "aws_iam_role_policy_attachment" "bedrock_rag_workload_attach" {
 }
 
 # 5c. Findings Deny (F58 gap b) -- extended to kms: as well as s3:, per Task 2b(6). A new,
-# standalone policy: bounty_infra_plan_policy's own inline Deny is bounty-infra's to fix
-# (glunk-works/global-bootstrap#6, gap (a)), not touched here. Attached to BOTH
+# standalone policy. The bounty-infra plan role's own Deny (bounty_infra_plan_policy) now
+# covers the key too (glunk-works/global-bootstrap#6). Attached to BOTH
 # bedrock-serverless-rag roles -- the apply-role attachment is below; the plan-role attachment
 # lives in plan_roles.tf alongside everything else about that identity.
 resource "aws_iam_policy" "bedrock_rag_findings_deny" {

@@ -13,7 +13,7 @@ DRAFT, 2026-10-02: written from the repo's git history. Review and correct befor
 | State encryption key (BR-D22) | Key created, not wired | Consumers add their own `encryption {}` block |
 | Repo CI (`tofu fmt` / `validate`) | Not started | No `.github/workflows` yet |
 | Branch ruleset on `main` | Not started | Blocks `ruleset.*` in `.ai/project.yml` |
-| Over-broad `Resource = "*"` IAM grants | Open | #6, in S1 |
+| Over-broad `Resource = "*"` IAM grants | Merged, not applied | Narrowed earlier; the bounty-infra plan role's findings Deny now covers the findings key (#6) |
 
 ## Sprints
 
