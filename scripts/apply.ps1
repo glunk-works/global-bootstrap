@@ -313,3 +313,5 @@ try {
   $planJson = $null
   $plan = $null
 }
+
+if ($true) {
