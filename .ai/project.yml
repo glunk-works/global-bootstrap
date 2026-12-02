@@ -42,13 +42,13 @@ gates:
 ruleset:
   name: main-required-checks
   rule_types: [required_status_checks]
-  required_checks: [validate, architect-review]
+  required_checks: [validate, architect-review, "verify / verify"]
 
 rulesets:
   - name: main-required-checks
     source: repo
     rule_types: [required_status_checks]
-    required_checks: [validate, architect-review]
+    required_checks: [validate, architect-review, "verify / verify"]
   - name: protected-integration-branches
     source: repo
     rule_types: [deletion, non_fast_forward, pull_request]
