@@ -31,9 +31,11 @@ load_bearing_docs:
 # Applied by hand with `tofu apply`; IAM and OIDC trust policies decide what every other
 # repo's CI may do in AWS, so every file under infra/ is a behavior change. scripts/ holds the
 # maintainer's local apply tooling (#89), which handles credentials and secrets, so it is gated too.
+# .github/ holds the workflows that assume AWS roles through OIDC, so a workflow-only PR is gated too.
 code_paths:
   - infra/
   - scripts/
+  - .github/
 
 # `-backend=false` so validate needs no AWS credentials.
 gates:
