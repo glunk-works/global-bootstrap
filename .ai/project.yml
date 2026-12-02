@@ -72,6 +72,13 @@ orchestration: null
 identities:
   maintainer:
     - {login: Seuss27, id: 22668449}
-  dev_app: {login: "glunk-dev[bot]", id: 339840170}
+  # Publish App-mode pushes through bin/api-commit.sh so GitHub signs them (WB-D36).
+  dev_app: {login: "glunk-dev[bot]", id: 339840170, commit_route: api}
   reviewer_app: {login: "glunk-review[bot]", id: 339841158}
   loop_app: {login: "glunk-loop[bot]", id: 338193635}
+
+# Each lane is a git worktree at <dir>/<N>, N the task issue (WB-D34). Declared because lane.sh and
+# the host launcher (wow-lane.ps1) refuse a repo with no lanes declared. Read from the default
+# branch's copy.
+lanes:
+  dir: /tmp/lanes
