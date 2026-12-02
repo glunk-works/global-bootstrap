@@ -1,6 +1,6 @@
 # Global Bootstrap
 
-This repository contains the foundational OpenTofu infrastructure for the Glunk Works organization. It is designed to be applied once locally to provision the core state-tracking and security resources required by all other projects.
+This repository contains the foundational OpenTofu infrastructure for the Glunk Works organization. It is bootstrapped once locally to provision the core state-tracking and security resources required by all other projects, and is then applied locally after each merge (see [Routine apply](#routine-apply)).
 
 ## Architecture
 
@@ -18,6 +18,8 @@ past changes is in [docs/decisions.md](docs/decisions.md).
 ---
 
 ## Usage Instructions: Phase 1 (Local Bootstrap)
+
+*This is the one-time first bootstrap of the state bucket and backend, already done for this organization and not to be rerun against it. Every later apply uses [Routine apply](#routine-apply).*
 
 Because this repository manages the state storage for the entire organization, it does not start with a remote backend. It must be executed from your local development environment first.
 
@@ -42,15 +44,19 @@ Because this repository manages the state storage for the entire organization, i
    tofu -chdir=infra apply -var="bootstrap_bucket_name=glunk-works-tofu-state-12345" -var="github_organization=glunk-works"
    ```
 
-   Every plan and apply also needs `TF_VAR_bedrock_rag_source_bucket_name` and the two
-   `TF_VAR_bounty_infra_*` secret values, set from a prompt that does not echo; see the header
-   of `infra/bounty_infra_secrets.tf`.
+   A fresh bootstrap has no S3 backend yet and no `origin/main` to match, so it cannot use the
+   script: every plan and apply also needs `TF_VAR_bedrock_rag_source_bucket_name` (restricted,
+   not secret; see its variable in `infra/variables.tf`) and the two `TF_VAR_bounty_infra_*`
+   secret values, set by hand from a prompt that does not echo; see the header of
+   `infra/bounty_infra_secrets.tf`.
 
 **Important:** The S3 bucket name must be globally unique across all of AWS.
 
 ---
 
 ## Usage Instructions: Phase 2 (State Migration)
+
+*This is the one-time first bootstrap of the state bucket and backend, already done for this organization and not to be rerun against it. Every later apply uses [Routine apply](#routine-apply).*
 
 Once the initial `tofu apply` is successful, your state file is sitting locally on your machine. You must migrate it to the newly created S3 bucket to ensure it is backed up and encrypted.
 
@@ -80,6 +86,23 @@ Once the initial `tofu apply` is successful, your state file is sitting locally 
 
 ---
 
+## Routine apply
+
+After each merge, apply `infra/` from a clean, up-to-date checkout of `main`, as a human at a console:
+
+```powershell
+git pull; pwsh scripts/apply.ps1
+```
+
+The script refuses a dirty tree or a `HEAD` other than `origin/main`, plans to a temp file, asks for an explicit `yes` and applies exactly that plan.
+
+* It prompts for the restricted `bedrock_rag_source_bucket_name` on the first run only (stored in `.config/global-bootstrap/apply.json` under your home directory), and for the two bounty-infra secrets only with `-Rotate` or when a parameter does not exist yet; otherwise it reads them from SSM Parameter Store.
+* `-Rotate` prompts for both secrets with no echo, after the `value_wo_version` bump has merged. Prompted values are single-line, and the operator key is one SSH public key line.
+* It needs PowerShell 7.2 or later, OpenTofu 1.11 or later and the AWS CLI with the `admin-sso` profile.
+* A process killed outright (the window closed, the process ended from outside) runs no cleanup and can leave its plan file in your temp directory.
+
+---
+
 ## Application Integration Guide
 
 To connect your application repositories (e.g., `tri-loop-dev`, `resume-optimizer`) to this global infrastructure, you must configure their state backends and CI/CD pipelines.
@@ -90,7 +113,7 @@ Before a pipeline can run, it must be authorized.
 
 1. Open `infra/variables.tf` in this repository.
 2. Add a new block to the `projects` map specifying the repository name and the strictly allowed IAM actions.
-3. Run `tofu -chdir=infra apply` locally to generate the new IAM Role.
+3. Merge the `projects` change to `infra/variables.tf` through a PR, then run [Routine apply](#routine-apply) from an up-to-date `main` to generate the new IAM Role.
 4. Note the generated Role ARN from the output.
 
 ### 2. Application `backend.tf`
