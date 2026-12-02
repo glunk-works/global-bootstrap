@@ -118,7 +118,8 @@ resource "aws_iam_role_policy_attachment" "bounty_infra_attach" {
 #
 # ⚠️ Cross-repo hardcoded-literal hazard (CLAUDE.md names this pattern for THIS repo; it is
 # worse across two repos with different reviewers and apply cadences): the string literals
-# below -- "bedrock-rag-store" (collection name), "bedrock-serverless-rag-ai-lab-monthly"
+# below -- "bedrock-rag-store" (collection name; it also appears in the aoss:index value of
+# WriteIndexRulesForOurCollection), "bedrock-serverless-rag-ai-lab-monthly"
 # (budget name), "/bedrock-rag/" (role path) -- each independently duplicate a literal owned
 # by bedrock-serverless-rag: `local.collection_name` (modules/aws-bedrock-rag/opensearch.tf),
 # the budget resource name (environments/ai-lab/budget.tf), and `path` on bedrock_kb_role
@@ -274,21 +275,28 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         Resource = "arn:aws:aoss:*:${data.aws_caller_identity.current.account_id}:collection/*"
       },
       {
-        # The two security policies (encryption, network) and the one data-access policy.
-        # AOSS's *SecurityPolicy/*AccessPolicy actions do not support a Resource ARN at all --
-        # confirmed against the same guide: CreateAccessPolicy/CreateSecurityPolicy's own
-        # official example uses Resource = "*". The only real containment available is the
-        # aoss:collection condition key, which inspects the policy document's own Rules[].
+        # The two security policies (encryption, network) and the data-access policy's
+        # COLLECTION rules only; its index rule is covered by WriteIndexRulesForOurCollection
+        # below. AOSS's *SecurityPolicy/*AccessPolicy actions do not support a Resource ARN at
+        # all -- confirmed against the same guide: CreateAccessPolicy/CreateSecurityPolicy's own
+        # official example uses Resource = "*". The aoss:collection condition key is the
+        # containment for collection rules: it inspects the policy document's own Rules[].
         # Resource content -- meaningful here because the collection name is a static literal
-        # (local.collection_name in opensearch.tf), not something this root can't see.
+        # (local.collection_name in opensearch.tf), not something this root can't see. It does
+        # NOT apply to index rules; aoss:index is the containment for those, in the statement
+        # below.
         #
-        # Verified against AWS's own worked example for this EXACT action pair (not inferred):
+        # AWS's own worked example for this action pair covers collection rules only:
         # docs.aws.amazon.com/opensearch-service/latest/developerguide/security-iam-serverless.html
         # §"Policy condition keys" shows `Action: [aoss:CreateAccessPolicy, aoss:CreateSecurityPolicy],
-        # Resource: "*", Condition: {StringLike: {aoss:collection: "..."}}` verbatim. UpdateAccessPolicy
-        # submits the same Rules[]-bearing document shape as Create, so it is grouped here on the
-        # same basis, though AWS's example does not name it directly -- if a real apply 403s on
-        # UpdateAccessPolicy specifically, that is the one action in this statement to re-verify.
+        # Resource: "*", Condition: {StringLike: {aoss:collection: "..."}}`. That example does not
+        # cover index rules, and the data-access policy's index rule failed the first CI apply
+        # (bedrock-serverless-rag deploy run 35855923494, 2026-09-23) with AccessDenied on
+        # aoss:index/bedrock-rag-store/*; WriteIndexRulesForOurCollection below covers it.
+        # UpdateAccessPolicy submits the same Rules[]-bearing document shape as Create, so it is
+        # grouped here on the same basis, though AWS's example does not name it directly -- if a
+        # real apply 403s on UpdateAccessPolicy specifically, that is the one action in this
+        # statement to re-verify.
         # Multivalued-key risk considered and ruled out: every policy this project ever writes
         # (encryption_policy, network_policy, data_access_policy) references only the single
         # collection name "bedrock-rag-store" across all of its Rules[], so even if aoss:collection
@@ -301,6 +309,44 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         Condition = {
           StringEquals = {
             "aoss:collection" = "bedrock-rag-store"
+          }
+        }
+      },
+      {
+        # Index rules in an access policy are not covered by the aoss:collection key above
+        # (OpenSearch Serverless developer guide, IAM security page, §"Policy condition keys"),
+        # so the data-access policy's index/bedrock-rag-store/* rule was denied. This statement
+        # grants only the two access-policy write verbs, keyed on aoss:index: security policies
+        # (encryption, network) carry only collection rules and need nothing here. Resource is
+        # "*" for the same reason as WriteCollectionPoliciesForOurCollection above.
+        #
+        # The value format "bedrock-rag-store/*" is INFERRED, not documented: it follows AWS's
+        # own collection example (a collection/log rule matched by the value `log`) and the
+        # resource string in the 403. If a real apply still 403s on the index rule, the fallback
+        # is StringLike on the same value, still limited to this collection.
+        #
+        # ⚠️ RESIDUAL, recorded rather than hidden: (1) the aoss:index condition is meant to limit
+        # which collection an index rule may name. It never limits which principal the rule
+        # names or which index permissions it grants. (2) That the limit holds for a policy
+        # document carrying several index rules (each rule authorized on its own, rather than
+        # the condition passing when any one value matches) is intended, not verified. (3) So a
+        # holder of this CI role can create a data-access policy that gives any principal (e.g.
+        # bedrock_kb_role, whose boundary allows aoss:APIAccessAll) read or write access to the
+        # documents in the bedrock-rag-store collection; before this change every index rule
+        # was denied, so this path is new. (4) An update to the data-access policy
+        # bedrock-serverless-rag manages is reverted by its next apply, but a policy created
+        # under a new name is in no state file: no apply or destroy removes it, it applies again
+        # to each recreated bedrock-rag-store collection, it survives OIDC trust revocation, and
+        # only a manual delete removes it. This role holds no aoss:ListAccessPolicies, so its
+        # own pipeline cannot list such a policy. (5) Mitigated only by: reaching this path
+        # requires already holding the CI role, whose own trust is StringEquals-pinned.
+        Sid      = "WriteIndexRulesForOurCollection"
+        Effect   = "Allow"
+        Action   = ["aoss:CreateAccessPolicy", "aoss:UpdateAccessPolicy"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aoss:index" = "bedrock-rag-store/*"
           }
         }
       },
