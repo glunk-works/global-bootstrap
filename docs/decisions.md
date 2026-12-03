@@ -88,3 +88,28 @@ from state and leaves it in the account, because AWS refuses deletion while the 
 usage cannot be seen from the repo. Deleting it is a manual maintainer step, taken only after the
 account shows nothing uses it. If ECS is needed again, AWS creates the role on demand, or an
 `import` block can bring it back under management.
+
+## GB-D12: A project's plan role drops the pull_request subject once its PR plan runs behind a required-reviewer Environment (#56)
+
+`plan_trusts_pull_request` (default `true`) controls whether a project's read-only plan role
+trusts the `:pull_request` subject. A project sets it to `false` once its PR-time plan job runs
+behind a required-reviewer GitHub Environment and that Environment's subject is listed in
+`extra_plan_oidc_subjects`. The reason: a pull_request run uses the PR's own copy of the
+workflow, so a plan role that still trusts `:pull_request` could be assumed by a PR with no
+reviewer approval, which bypasses the Environment gate. A validation in `infra/variables.tf`
+refuses a plan role that has opted out and lists no extra plan subject, so the opt-out can never
+leave a role that nothing can assume. bounty-infra, whose `:pull_request` subject #34 dropped,
+trusts only `environment:infra-plan`. bedrock-serverless-rag, whose `:pull_request` subject #54
+dropped, trusts `ref:refs/heads/main` (its push-triggered plan) and `environment:pr-plan`. This
+supersedes GB-D1's "assumable only from `:pull_request`" wording for a project that opts out; the
+rest of GB-D1 (a separate read-only role, and the explicit Deny on the findings bucket) stands.
+
+This repo does not enforce the Environment. The count validation checks only that an opted-out
+plan role lists at least one extra plan subject, and the shape check on `extra_plan_oidc_subjects`
+entries checks only that each entry is an `environment:` or `ref:refs/` subject. Nothing here
+checks that the named Environment exists or carries a required-reviewer rule; that rule lives in
+the consuming repo's GitHub settings and is a maintainer obligation. A missing or deleted
+Environment is recreated with no protection rules by the next run that names it, so its reviewer
+rule must exist whenever the plan role does. Approving a PR's run executes that PR's own workflow
+and code with the plan role's read credentials, so the approval follows a read of the whole PR
+diff, the same trade-off GB-D10 records for this repo's own plan role.
