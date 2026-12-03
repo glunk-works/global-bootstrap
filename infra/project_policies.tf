@@ -104,8 +104,9 @@ resource "aws_iam_role_policy_attachment" "bounty_infra_attach" {
 # MW's measured dry run never needed it either -- granting an unneeded verb is not
 # least-privilege just because a superseded draft assumed it.
 #
-# ⚠️ Cross-repo hardcoded-literal hazard (CLAUDE.md names this pattern for THIS repo; it is
-# worse across two repos with different reviewers and apply cadences): the string literals
+# ⚠️ Cross-repo hardcoded-literal hazard (docs/threat_model.md records this pattern in its
+# "Cross-repo literal drift" row; it is worse across two repos with different reviewers and
+# apply cadences): the string literals
 # below -- "bedrock-rag-store" (collection name; it also appears in the aoss:index value of
 # WriteIndexRulesForOurCollection), "bedrock-serverless-rag-ai-lab-monthly"
 # (budget name), "/bedrock-rag/" (role path) -- each independently duplicate a literal owned
@@ -313,6 +314,15 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         # resource string in the 403. If a real apply still 403s on the index rule, the fallback
         # is StringLike on the same value, still limited to this collection.
         #
+        # A second case StringLike would NOT fix: the aoss:index key may not resolve at all for
+        # aoss:CreateAccessPolicy and aoss:UpdateAccessPolicy. Then the condition never matches
+        # under StringEquals or StringLike, and every index-rule write stays denied. That needs a
+        # new scoping decision, not an operator change. The operators that do pass when the key is
+        # absent (an ...IfExists variant, a negated string operator, or a ForAllValues: qualifier)
+        # are no fix either: each would pass every request that carries no index rule, and so
+        # remove this statement's only containment. This is the same never-matches behaviour the
+        # comment on ReadDeleteListCollectionPolicies below describes for aoss:collection.
+        #
         # ⚠️ RESIDUAL, recorded rather than hidden: (1) the aoss:index condition is meant to limit
         # which collection an index rule may name. It never limits which principal the rule
         # names or which index permissions it grants. (2) That the limit holds for a policy
@@ -333,7 +343,9 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         Action   = ["aoss:CreateAccessPolicy", "aoss:UpdateAccessPolicy"]
         Resource = "*"
         Condition = {
-          # Keep aoss:index under plain StringEquals; never wrap it in a ForAllValues: or ForAnyValue: qualifier.
+          # Keep a single-valued operator (StringEquals, or the StringLike fallback named above); never
+          # a ForAllValues: or ForAnyValue: qualifier. ForAllValues: would widen the grant, because it
+          # also matches a request where aoss:index is absent or empty (a policy carrying no index rule).
           StringEquals = {
             "aoss:index" = "bedrock-rag-store/*"
           }
