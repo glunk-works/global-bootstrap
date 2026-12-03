@@ -27,9 +27,10 @@ Work is tracked as GitHub milestones; this file does not duplicate their task li
 
 - [S1: Pipeline guardrails and IAM hardening](https://github.com/glunk-works/global-bootstrap/milestone/1): done, closing commit `20475aa`. Its two live checks (a `bootstrap-plan` run reaches a plan; bounty-infra still reads its SSM parameters) are deferred and tracked in #132
 - [S2: bounty-infra findings governance](https://github.com/glunk-works/global-bootstrap/milestone/2)
-- [S3: Docs truth-up: threat model and decisions](https://github.com/glunk-works/global-bootstrap/milestone/3)
+- [S3: Docs truth-up: threat model and decisions](https://github.com/glunk-works/global-bootstrap/milestone/3): done, closing commit `291a7bd`
+- [S4: Lock-file and CI checks](https://github.com/glunk-works/global-bootstrap/milestone/4)
 
 ## Next action
 
-S1 is done; next is its archive and retro, then picking the next sprint. The live pick-up point is in
-`.ai/next-steps.md`.
+S3 is done; next is its archive and retro, then picking the next sprint (S2 and S4 are open). The live
+pick-up point is in `.ai/next-steps.md`.
