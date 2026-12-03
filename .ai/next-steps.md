@@ -1,15 +1,16 @@
 # Next steps
 
-**Now:** S1 (Pipeline guardrails and IAM hardening): implementing. #30, #100 and #103 have merged. Specs for #43, #44 and #68 are next.
+**Now:** S1 (Pipeline guardrails and IAM hardening): every task merged and the milestone has no open issue. Awaiting the sprint close (roadmap entry, HITL Gate, archive, retro).
 
 **Just done:**
-- **Merged lanes:** #108 (#30, read-only PR plan role plus the `bootstrap-plan` workflow, `0dbd497`), #110 (#100, validate runs `tofu test` and parse-checks `apply.ps1`, `73eb0c2`) and #111 (#103, `prevent_destroy` on the findings archive, `f704a69`). The #108 apply planned 2 to add, 0 to change, 0 to destroy.
-- **#113 (`4f884c2`):** `.github/` is now in `code_paths`, so a workflow-only PR gets the review gate.
-- **#7 triage:** retitled as the phased S3-lockfile decision and placed on S3 as step 11, after #56. Its steps 1 and 4 were filed as #106 and #107, both deliberately left unmilestoned. A GB-D draft is posted on #7.
-- **Plan-sprint findings pass:** #109 and #112 combined into #114 (one finding declined, already done by #110) and closed. #114 placed on S1. #71 still held.
+- **S1 lanes merged:** #117 (#43, `07a3725`), #116 (#114, `9bb9d04`), #120 (#44, `4523d7a`), #121 (#68, `64852b9`), #122 (#119, `d8309bd`) and #129 (#125, `20475aa`). #125 was opened mid-sprint, once #122 let `bootstrap-plan` reach Plan and it failed on `dynamodb:DescribeTable`.
+- **Pulled forward from S3:** #126 (#40, `ec72278`), #127 (#57, `2e146e9`) and #128 (#82, `b3d26f1`, the roadmap truth-up).
+- **Host apply after #121 and #129:** `bounty_infra_policy` and `bootstrap_plan_policy` updated in place, as expected.
+- **Filed:** #130 (Dependabot for Actions and the dev container image) on S3. Review findings left unmilestoned for planning: #118 (from #117), #123 (from #122: no required check catches a lock file missing a Linux `h1:` hash) and #124 (from #121: no test pins `bounty_infra_policy`'s statement set).
+- **Critic pass:** none by this session, which wrote no code: it drove spec and lane sessions, each of which ran its own.
 
-**Next:** task #43 — hand over the spec commands for #43, #44 and #68 (the maintainer has reacted on each). Review each posted spec before the maintainer reacts. Then prep the reacted specs as lanes, running file-disjoint ones in parallel (`lane.sh groups 1`). #114 needs the maintainer's reaction on the issue before its spec. Model: opus (architect) for this driver session, which reviews specs, preps lanes and hands over `wowl` commands, and never builds. Sonnet (coder) for each lane.
+**Next:** Close S1: open the docs PR marking S1 done in `docs/roadmap.md` (status row plus closing commit `20475aa`), then, once it merges and the maintainer passes the S1 HITL Gate, run `/way-of-working:archive-sprint`, then `/way-of-working:retro`. Model: opus (architect).
 
-**HITL Gate: OPEN** — driver session: on resume, state the S1 order (specs for #43, #44 and #68, lanes in parallel where their files are disjoint; #114 awaits the maintainer reaction on the issue) and wait for the maintainer go; the driver never builds a task itself.
+**HITL Gate: OPEN** — S1 sprint close: the maintainer confirms the two live checks (an approved bootstrap-plan run, e.g. gh run rerun 47129332937 --failed, prints a plan after the #121/#129 apply; bounty-infra still reads its two SSM parameters) or records them as deferred and tracked, then approves the archive.
 
 **Pointers:** roadmap `docs/roadmap.md`; sprint plan https://github.com/glunk-works/global-bootstrap/milestone/1
