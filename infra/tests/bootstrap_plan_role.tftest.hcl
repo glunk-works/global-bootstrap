@@ -62,10 +62,18 @@ run "policy_is_the_minimum_set" {
       for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement :
       alltrue([for a in flatten([s.Action]) : contains([
         "s3:GetObject", "s3:ListBucket", "iam:GetOpenIDConnectProvider",
-        "iam:ListOpenIDConnectProviders", "kms:DescribeKey", "kms:ListAliases"
+        "iam:ListOpenIDConnectProviders"
       ], a)]) if s.Effect == "Allow"
     ])
     error_message = "an Allow statement grants an action outside the minimum set"
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement :
+      alltrue([for a in flatten([s.Action]) : !startswith(a, "kms:")]) if s.Effect == "Allow"
+    ])
+    error_message = "no Allow statement may grant a kms: action"
   }
 
   assert {

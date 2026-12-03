@@ -19,8 +19,8 @@
 # plan scripts/apply.ps1 makes before every apply stays the authoritative one.
 #
 # The grants are the minimum for that plan: the state object, the state bucket's prefix list,
-# and three data sources. The only KMS verbs are kms:ListAliases and kms:DescribeKey, for
-# data.aws_kms_alias.ssm. It needs no state-encryption verb (kms:Decrypt,
+# and two data sources (the GitHub OIDC provider and the caller identity). The role holds no
+# KMS verb at all. It needs no state-encryption verb (kms:Decrypt,
 # kms:GenerateDataKey), because this repo's own state is not client-side encrypted today:
 # read the comment on StateEncryptionKeyReadAccess in plan_roles.tf before adding one.
 #
@@ -93,19 +93,16 @@ resource "aws_iam_role_policy" "bootstrap_plan_policy" {
         }
       },
       {
-        Sid    = "ReadPlanDataSources"
-        Effect = "Allow"
-        Action = ["iam:GetOpenIDConnectProvider", "kms:DescribeKey"]
-        Resource = [
-          data.aws_iam_openid_connect_provider.github.arn,
-          data.aws_kms_alias.ssm.target_key_arn
-        ]
+        Sid      = "ReadPlanDataSources"
+        Effect   = "Allow"
+        Action   = "iam:GetOpenIDConnectProvider"
+        Resource = data.aws_iam_openid_connect_provider.github.arn
       },
       {
-        # Neither action supports a resource scope.
+        # iam:ListOpenIDConnectProviders does not support a resource scope.
         Sid      = "ListForPlanDataSources"
         Effect   = "Allow"
-        Action   = ["iam:ListOpenIDConnectProviders", "kms:ListAliases"]
+        Action   = "iam:ListOpenIDConnectProviders"
         Resource = "*"
       },
       {
