@@ -7,10 +7,12 @@ terraform {
   # version must fail here rather than run.
   required_version = ">= 1.11.0"
 
+  # Phase one of GB-D13: both locks are held together; `dynamodb_table` goes in a later phase.
   backend "s3" {
     bucket         = "glunk-works-tofu-state-00042"
     key            = "bootstrap/global-bootstrap.tfstate"
     region         = "us-east-1"
+    use_lockfile   = true
     dynamodb_table = "global-tofu-lock"
     encrypt        = true
   }

@@ -72,6 +72,7 @@ Once the initial `tofu apply` is successful, your state file is sitting locally 
        bucket         = "glunk-works-tofu-state-12345" # Update this!
        key            = "bootstrap/global-bootstrap.tfstate"
        region         = "us-east-1"
+       use_lockfile   = true
        dynamodb_table = "global-tofu-lock"
        encrypt        = true
      }
@@ -141,11 +142,14 @@ terraform {
     bucket         = "glunk-works-tofu-state-12345"
     key            = "example-app/terraform.tfstate" # Must be unique per project!
     region         = "us-east-1"
+    use_lockfile   = true
     dynamodb_table = "global-tofu-lock"
     encrypt        = true
   }
 }
 ```
+
+During the locking migration recorded in GB-D13 (`docs/decisions.md`), the backend holds both the S3 lock file (`use_lockfile`) and the DynamoDB lock (`dynamodb_table`). `use_lockfile` needs OpenTofu 1.10 or later.
 
 ### 3. Application GitHub Actions Workflow
 
