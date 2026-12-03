@@ -190,9 +190,15 @@ resource "aws_iam_role" "github_actions_role" {
   })
 }
 
-# Ensure the ECS Service Linked Role exists for Fargate ENI provisioning
-resource "aws_iam_service_linked_role" "ecs" {
-  aws_service_name = "ecs.amazonaws.com"
+# No workload policy in this root grants ECS, so the ECS service-linked role is no longer managed
+# here. This block makes the next apply forget the role from state without deleting it in AWS;
+# deleting it from the account is a manual step for the maintainer (GB-D11 says why).
+removed {
+  from = aws_iam_service_linked_role.ecs
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 # ---------------------------------------------------------

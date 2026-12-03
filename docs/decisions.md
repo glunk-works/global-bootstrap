@@ -76,3 +76,12 @@ or the `/bounty-infra/` parameters, and GB-D8 holds; both are denied outright. T
 a drift-blind PR plan: the plan `scripts/apply.ps1` makes stays authoritative. The maintainer's
 approval of a run is approval to execute the PR's workflow and `infra/` code with the role's
 read credentials, so it follows a read of the whole PR diff.
+
+## GB-D11: The ECS service-linked role is forgotten from state, not deleted (#43)
+
+After the Fargate-era grants were retired (BI-D5) and tri-loop's ECS grant was removed (PR #41), no
+workload policy in this root grants ECS. A `removed` block with `destroy = false` drops the role
+from state and leaves it in the account, because AWS refuses deletion while the role is in use and
+usage cannot be seen from the repo. Deleting it is a manual maintainer step, taken only after the
+account shows nothing uses it. If ECS is needed again, AWS creates the role on demand, or an
+`import` block can bring it back under management.
