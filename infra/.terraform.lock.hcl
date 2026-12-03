@@ -4,6 +4,20 @@
 provider "registry.opentofu.org/hashicorp/aws" {
   version = "6.51.0"
   hashes = [
+    "h1:+BtURMeW5B5YySYDdaPUya3jiyRzuvkkMsFHGm/pxkg=",
+    "h1:6vH/UX/rMDACusagpUTI7AkdPrVqdrqyJEKqLKNGTuI=",
+    "h1:BsGxzY+K2+8C5E15w74aQIRpsrSGDvsw4FEqc9wMbq4=",
+    "h1:FrPQDmxvXUcob6vX89lbXbdUMYbkRWH0efwjaxoXXlU=",
+    "h1:I80jaaA+q7UfkApSSkazx2P80sXPN94CKivfTVSDd8I=",
+    "h1:KrTyvbCyQsdarAOuNPsXJ4kEoc6+IFdgpgSS9CvHNTY=",
+    "h1:XFit4SHZIR4D36Ss2aAJoCDC1dd7syijIoIMRhQU8Lo=",
+    "h1:Z/yGJ4Mh9VVUInBa34jyMz5xQ878Gj68MQrxjrn5u0Y=",
+    "h1:buVQ9ZXbheDnlUA2STHHbkkh037cvwETAEULqIAZOSo=",
+    "h1:comIxIsGVfm7KdcADJRn5litAfvXpwbRUMroG3w/S2I=",
+    "h1:gYa+AIafrTndZ9VKtROvsfCxit6fAnZhNXQJm+YNeVE=",
+    "h1:pIQaZVg4Ht3Av5SROYU2+PC722IxzwxnuV3Pt43wrZA=",
+    "h1:xdfKYl1FeB2ZmU06QBs5y2pKDv7eAvvGYYn17wrjZ4Q=",
+    "h1:yoVU5tPgW2ffRxDo+qHsviZa98zrwIRiQXd3GDOZSyg=",
     "h1:zsH83JSsPpGGKZKfANtjMowelmjaxPv8aSlMqLHAWsI=",
     "zh:015fb37129581db4d4fca3a36c7cd9c03bd54cfd48150f67f3bcee92f0f27457",
     "zh:05368dfbef04422b2cea6da7844257bdb18f022254187b585adc255aafdde2e8",
