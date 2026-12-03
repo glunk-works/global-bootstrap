@@ -18,6 +18,10 @@
 # So the PR plan shows what the PR changes against the recorded state and is drift-blind; the
 # plan scripts/apply.ps1 makes before every apply stays the authoritative one.
 #
+# A CHANGE TO THIS ROLE IS NOT PLANNED WITH ITSELF: the workflow assumes the role as applied in
+# AWS, so a PR that changes bootstrap_plan_policy (a grant the plan needs, say) can fail its own
+# bootstrap-plan run until the change is applied by hand. Re-run the job after the apply (#125).
+#
 # The grants are the minimum for that plan: the state object, the state bucket's prefix list,
 # a read-only describe of the state lock table (the provider describes
 # aws_dynamodb_table.state_locks while planning even with -refresh=false), and two data
