@@ -19,7 +19,9 @@
 # plan scripts/apply.ps1 makes before every apply stays the authoritative one.
 #
 # The grants are the minimum for that plan: the state object, the state bucket's prefix list,
-# and two data sources (the GitHub OIDC provider and the caller identity). The role holds no
+# a read-only describe of the state lock table (the provider describes
+# aws_dynamodb_table.state_locks while planning even with -refresh=false), and two data
+# sources (the GitHub OIDC provider and the caller identity). The role holds no
 # KMS verb at all. It needs no state-encryption verb (kms:Decrypt,
 # kms:GenerateDataKey), because this repo's own state is not client-side encrypted today:
 # read the comment on StateEncryptionKeyReadAccess in plan_roles.tf before adding one.
@@ -97,6 +99,13 @@ resource "aws_iam_role_policy" "bootstrap_plan_policy" {
         Effect   = "Allow"
         Action   = "iam:GetOpenIDConnectProvider"
         Resource = data.aws_iam_openid_connect_provider.github.arn
+      },
+      {
+        # The provider describes the lock table while planning, even with -refresh=false.
+        Sid      = "DescribeStateLockTable"
+        Effect   = "Allow"
+        Action   = "dynamodb:DescribeTable"
+        Resource = aws_dynamodb_table.state_locks.arn
       },
       {
         # iam:ListOpenIDConnectProviders does not support a resource scope.

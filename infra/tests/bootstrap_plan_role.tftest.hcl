@@ -10,6 +10,12 @@ mock_provider "aws" {
       arn = "arn:aws:iam::123456789012:policy/placeholder"
     }
   }
+
+  mock_resource "aws_dynamodb_table" {
+    defaults = {
+      arn = "arn:aws:dynamodb:us-east-1:123456789012:table/global-tofu-lock"
+    }
+  }
 }
 
 # Obvious dummies for every required root variable, as in oidc_subjects.tftest.hcl.
@@ -48,13 +54,13 @@ run "trust_policy_is_one_literal_subject" {
 run "policy_is_the_minimum_set" {
   command = plan
 
-  # The Sids are exactly the six the spec names.
+  # The Sids are exactly the seven the spec names.
   assert {
     condition = toset([for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement : s.Sid]) == toset([
       "ReadBootstrapState", "ListBootstrapStatePrefix", "ReadPlanDataSources",
-      "ListForPlanDataSources", "DenyBountyFindingsDataAccess", "DenyBountyInfraSecrets"
+      "DescribeStateLockTable", "ListForPlanDataSources", "DenyBountyFindingsDataAccess", "DenyBountyInfraSecrets"
     ])
-    error_message = "the policy must hold exactly the six named statements"
+    error_message = "the policy must hold exactly the seven named statements"
   }
 
   assert {
@@ -62,7 +68,7 @@ run "policy_is_the_minimum_set" {
       for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement :
       alltrue([for a in flatten([s.Action]) : contains([
         "s3:GetObject", "s3:ListBucket", "iam:GetOpenIDConnectProvider",
-        "iam:ListOpenIDConnectProviders"
+        "iam:ListOpenIDConnectProviders", "dynamodb:DescribeTable"
       ], a)]) if s.Effect == "Allow"
     ])
     error_message = "an Allow statement grants an action outside the minimum set"
@@ -118,6 +124,15 @@ run "policy_is_the_minimum_set" {
       for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement : s.Sid if contains(flatten([s.Resource]), "*")
     ] == ["ListForPlanDataSources"]
     error_message = "\"*\" may be a resource only in ListForPlanDataSources"
+  }
+
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_role_policy.bootstrap_plan_policy.policy).Statement :
+      s.Effect == "Allow" && toset(flatten([s.Action])) == toset(["dynamodb:DescribeTable"]) && length(flatten([s.Resource])) == 1 && flatten([s.Resource])[0] == "arn:aws:dynamodb:us-east-1:123456789012:table/global-tofu-lock"
+      if s.Sid == "DescribeStateLockTable"
+    ] == [true]
+    error_message = "DescribeStateLockTable must allow only dynamodb:DescribeTable on the one lock table ARN"
   }
 
   assert {
