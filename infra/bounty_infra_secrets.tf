@@ -43,9 +43,9 @@
 # instead): in each case the provider reads the parameter back on refresh, and the real
 # value would land in state.
 
-data "aws_kms_alias" "ssm" {
-  name = "alias/aws/ssm"
-}
+# The parameters use the AWS-managed aws/ssm key, which AWS creates on first use, so
+# nothing here looks it up. Its key policy lets account principals decrypt only through
+# SSM, so the ssm:GetParameter* grant is what decides who can read (GB-D8).
 
 variable "bounty_infra_vultr_api_key" {
   description = "bounty-infra's Vultr API key, written to /bounty-infra/vultr_api_key. Write-only: never stored in state."
