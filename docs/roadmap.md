@@ -1,19 +1,24 @@
 # global-bootstrap roadmap
 
-DRAFT, 2026-10-02: written from the repo's git history. Review and correct before merge.
+Status last checked against `main` on 2026-12-03.
 
 ## Status
+
+"Applied" below rests on one record. `scripts/apply.ps1` plans the whole `infra/` root against AWS, with no target and with a refresh. `.ai/next-steps.md` (commit `28a0d3b`) records that the apply for #108 (issue #30, commit `0dbd497`) planned 2 to add, 0 to change and 0 to destroy, so every `infra/` change merged before #108 was already in AWS at that plan. The cursor entry from commit `218bb10`, which records #86 and #92 as applied through the script, agrees. The repo records nothing about an apply after that one.
 
 | Area | Status | Notes |
 |---|---|---|
 | State backend (S3 + DynamoDB lock) | Done | Applied locally, state migrated to S3 |
 | GitHub OIDC apply roles, one per project | Done | `var.projects` in `infra/variables.tf` |
-| Read-only PR-time plan roles | Done | bounty-infra and bedrock-serverless-rag opted in |
-| bedrock-serverless-rag identity (S2-T0c) | Merged, not applied | Human apply upstream |
+| Read-only PR-time plan roles | Done | Done for the two opted-in projects, bounty-infra and bedrock-serverless-rag. global-bootstrap's own plan role sits behind the `pr-plan` Environment (GB-D10, #30, `infra/bootstrap_plan_role.tf`); the repo records its apply plan (2 to add) but not the apply's result |
+| bedrock-serverless-rag identity (S2-T0c) | Applied | On the basis above |
 | State encryption key (BR-D22) | Key created, not wired | Consumers add their own `encryption {}` block |
-| Repo CI (`tofu fmt` / `validate`) | Not started | No `.github/workflows` yet |
-| Branch ruleset on `main` | Not started | Blocks `ruleset.*` in `.ai/project.yml` |
-| Over-broad `Resource = "*"` IAM grants | Merged, not applied | Narrowed earlier; the bounty-infra plan role's findings Deny now covers the findings key (#6) |
+| Repo CI (`tofu fmt` / `validate`) | Done | `validate.yml` (fmt, validate, `tofu test` and the parse-check of `scripts/apply.ps1`, #25 and #100), `architect-review-gate.yml` (the review gate behind the `architect-review` check), `devcontainer-image.yml` (#77) and `bootstrap-plan.yml` (global-bootstrap's own PR plan, #30) |
+| Branch ruleset on `main` | Done | Declared in `.ai/project.yml`: `main-required-checks` (required checks `validate`, `architect-review` and `verify / verify`) and `protected-integration-branches` (deletion, non-fast-forward and pull request rules) |
+| Over-broad `Resource = "*"` IAM grants | Applied | On the basis above. Removed in #31 and #41; #92 added the kms deny on the findings key for the bounty-infra plan role. #6 is now closed |
+| Environment-only apply-role trust | Applied | `apply_trusts_main` lets a project drop the branch subject, and bounty-infra does (GB-D9, #72). On the basis above |
+| bounty-infra secrets in SSM Parameter Store | Applied | Read only by its apply role, with write-only values (GB-D8, #66, `infra/bounty_infra_secrets.tf`). On the basis above |
+| Identity cutover to the code-owner review gate | Done | The App and maintainer identities are declared in `.ai/project.yml` (#38). Repo and CI configuration, nothing to apply |
 
 ## Sprints
 
@@ -21,8 +26,9 @@ Work is tracked as GitHub milestones; this file does not duplicate their task li
 
 - [S1: Pipeline guardrails and IAM hardening](https://github.com/glunk-works/global-bootstrap/milestone/1)
 - [S2: bounty-infra findings governance](https://github.com/glunk-works/global-bootstrap/milestone/2)
+- [S3: Docs truth-up: threat model and decisions](https://github.com/glunk-works/global-bootstrap/milestone/3)
 
 ## Next action
 
-Start S1: add the CI workflow, then the branch ruleset on `main`, then fill `ruleset.*` in
-`.ai/project.yml`.
+S1 is in progress. Its milestone lists the open tasks, and the live pick-up point is in
+`.ai/next-steps.md`.
