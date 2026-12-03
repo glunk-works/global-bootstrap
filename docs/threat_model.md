@@ -15,6 +15,13 @@ a behavior change, applied by hand with `tofu apply`.
 1. **GitHub OIDC token to AWS role.** Trust is the `sub` claim, matched with `StringEquals`.
    Anything that can change what subject a repo presents (a repo transfer, a renamed repo, a new
    Environment) changes who can assume a role, with no diff in this repo.
+   A project whose apply role does not trust the branch subject (`apply_trusts_main` false,
+   GB-D9) is assumable only through the subjects in its `extra_oidc_subjects`. Today those
+   projects are bounty-infra and bedrock-serverless-rag, and their lists in `infra/variables.tf`
+   hold Environment subjects only, so each of those roles is reachable only through jobs running
+   under those Environments. The Environments' protection rules are settings in the consuming
+   repo, outside this repo's code, so changing them changes who can assume the role with no diff
+   here.
 2. **PR-triggered code to credentials.** Workflow edits in a PR run in that PR. Only the
    read-only plan role is assumable from `:pull_request`. The bootstrap plan role (this repo's
    own plan) is assumable only from the `pr-plan` Environment subject.
@@ -27,6 +34,7 @@ a behavior change, applied by hand with `tofu apply`.
 | Threat | Control | Residual |
 |---|---|---|
 | PR gains apply-capable credentials | Separate read-only plan role, trusting `:pull_request` unless the project sets `plan_trusts_pull_request = false`, plus its `extra_plan_oidc_subjects`. bounty-infra and bedrock-serverless-rag trust Environment subjects behind required-reviewer Environments (and bedrock-serverless-rag also the `main` ref) instead of `:pull_request` | For those two projects the control is the required-reviewer rule on bounty-infra's `infra-plan` Environment and on bedrock-serverless-rag's `pr-plan` Environment, a repository setting in each consuming repo that this repo neither manages as code nor checks (this repo's own `pr-plan` Environment is covered by the "A PR run obtains this repo's plan credentials" row). As read from the GitHub API during the architect review of PR #54, both Environments had `prevent_self_review` false, so a required reviewer who triggers a run waiting on the Environment can approve it themselves, and no deployment branch policy, so a run from any branch can request the Environment |
+| Apply role reachable only through a consuming repo's Environments | Each such apply role trusts only its Environment subjects, matched with `StringEquals`, with `apply_trusts_main` false (GB-D9): bounty-infra's `environment:production` and `environment:scan`, and bedrock-serverless-rag's `environment:production` | The control holds only while each listed Environment keeps a required-reviewer rule and a deployment branch policy limited to `main`. Those settings live in the consuming repos, and this repo neither manages nor checks them. A missing or deleted Environment is recreated with no protection rules by the next run that names it. What each role holds: for bounty-infra, see the "CI role reads bounty-infra's pipeline secrets" row; for bedrock-serverless-rag, `bedrock_rag_workload_policy` in `infra/project_policies.tf` |
 | Wildcard in a trust subject globs past the principal | `StringEquals`, no wildcards rendered | Both extra-subject lists are shape-checked per entry (an `environment:` name without leading or trailing whitespace, or a `ref:refs/` ref without whitespace), which also refuses `pull_request` in either list; the check does not prove a job presents the subject and does not refuse wildcard characters, which `StringEquals` compares literally |
 | Transferred or renamed repo makes a dormant role assumable | Dormant roles removed (GB-D4) | Any entry in `var.projects` for a repo not yet in the org |
 | A removed project's state outlives its roles | Retiring a Project in the README, run by hand after the apply that removes the roles | Nothing removes it automatically, and the versioned bucket keeps every noncurrent version until each is deleted by version id. A kept prefix stays readable and writable by the apply role of any future `var.projects` entry that reuses its key, and readable by that entry's plan role if it has one. The `tri-loop-dev/` and `resume-optimizer/` prefixes (entries removed in #41) have not yet been listed or decided |
