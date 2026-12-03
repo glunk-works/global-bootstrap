@@ -33,3 +33,5 @@ Thumbs.db
 
 # way-of-working's local session cursor (git-ignored by the plugin's contract)
 .ai/state.json
+# way-of-working sprint-close snapshots (/way-of-working:archive-sprint)
+.ai/archive/
