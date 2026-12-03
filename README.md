@@ -119,7 +119,7 @@ One-time setup by the maintainer:
 
 ## Application Integration Guide
 
-To connect your application repositories (e.g., `tri-loop-dev`, `resume-optimizer`) to this global infrastructure, you must configure their state backends and CI/CD pipelines.
+To connect your application repositories (e.g., `example-app`) to this global infrastructure, you must configure their state backends and CI/CD pipelines.
 
 ### 1. Adding a New Project to Bootstrap
 
@@ -138,7 +138,7 @@ In your application repository, create a `backend.tf` file (typically inside an 
 terraform {
   backend "s3" {
     bucket         = "glunk-works-tofu-state-12345"
-    key            = "tri-loop-dev/terraform.tfstate" # Must be unique per project!
+    key            = "example-app/terraform.tfstate" # Must be unique per project!
     region         = "us-east-1"
     dynamodb_table = "global-tofu-lock"
     encrypt        = true
@@ -173,7 +173,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           # Replace with the exact ARN outputted by global-bootstrap
-          role-to-assume: arn:aws:iam::123456789012:role/github-actions-tri-loop
+          role-to-assume: arn:aws:iam::123456789012:role/github-actions-example-app
           aws-region: us-east-1
 
       - name: Setup OpenTofu
