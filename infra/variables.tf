@@ -47,11 +47,13 @@ variable "projects" {
     apply_trusts_main = optional(bool, true)
 
     # Extra OIDC subject suffixes the PLAN role will also trust, appended to
-    # the same computed prefix. The plan role otherwise trusts only
-    # ":pull_request", so a project whose plan-on-push job needs to run (e.g.
-    # a push-triggered tofu-plan-main) must list that context here.
-    # plan_roles.tf concatenates these onto the ":pull_request" subject: they
-    # add to the plan role's trust and never remove it (BR-D27, F56 gap a).
+    # the same computed prefix. Without these entries the plan role trusts the
+    # ":pull_request" subject only while plan_trusts_pull_request is true, so a
+    # project whose plan-on-push job needs to run (e.g. a push-triggered
+    # tofu-plan-main) must list that context here.
+    # While that flag is true, plan_roles.tf concatenates these onto the
+    # ":pull_request" subject: they add to the plan role's trust and never
+    # remove it (BR-D27, F56 gap a).
     # Dropping ":pull_request" is plan_trusts_pull_request below.
     extra_plan_oidc_subjects = optional(list(string), [])
 
