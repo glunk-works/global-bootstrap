@@ -185,3 +185,38 @@ jobs:
           tofu init
           tofu apply -auto-approve
 ```
+
+### 4. Retiring a Project
+
+Removing a project's entry deletes its IAM roles, not its state. The objects under its key prefix stay in the state bucket, and state can hold secrets (trust boundary 4 in [`docs/threat_model.md`](docs/threat_model.md)), so do not paste listing output into an issue or PR. A kept prefix is also a standing grant to whatever reuses its key: a later `var.projects` entry with the same key gets read and write on everything under it through its apply role, and read through its plan role if it has one.
+
+1. Through a PR, remove the project's entry from `var.projects` in `infra/variables.tf` and every resource that names its key: its workload policy and attachments in `infra/project_policies.tf`, any plan-role policy or attachment in `infra/plan_roles.tf`, and any other reference indexed by that key (find them with `git grep` for the quoted key under `infra/`). Then run [Routine apply](#routine-apply), which deletes the roles and policies but not the state.
+2. As the maintainer with the `admin-sso` profile, list every object version and delete marker under the project's prefix. The bucket is versioned, so `aws s3 ls` shows only current objects and is not enough. Take the bucket name from `tofu -chdir=infra output -raw state_bucket_name`:
+
+   ```bash
+   aws s3api list-object-versions --bucket BUCKET --prefix PROJECT/
+   ```
+
+   Also list the lock table's items for that prefix (the digest item is named `BUCKET/PROJECT/terraform.tfstate-md5`):
+
+   ```bash
+   aws dynamodb scan --table-name global-tofu-lock \
+     --filter-expression "begins_with(LockID, :p)" \
+     --expression-attribute-values '{":p": {"S": "BUCKET/PROJECT/"}}'
+   ```
+
+3. Decide. Keep the state if the project may return or its resources may still exist in AWS, since the state is the only record of what the project created and may still own. Otherwise delete it. A key whose state is kept is never reused in `var.projects` for a different repository, because the new entry's apply role could read and overwrite that state, and a plan role it opted into could read it.
+4. To delete, remove each listed version and each delete marker by its version id. A delete without a version id only adds a delete marker on this versioned bucket and leaves every earlier version readable:
+
+   ```bash
+   aws s3api delete-object --bucket BUCKET --key KEY --version-id VERSION_ID
+   ```
+
+   (`aws s3api delete-objects` takes the same entries in batches.) Then delete the project's `-md5` digest item from the lock table, so a later project reusing the key does not fail init on a stale checksum:
+
+   ```bash
+   aws dynamodb delete-item --table-name global-tofu-lock \
+     --key '{"LockID": {"S": "BUCKET/PROJECT/terraform.tfstate-md5"}}'
+   ```
+
+5. Re-run the listing from step 2 and confirm nothing is left under the prefix, then update the residual in `docs/threat_model.md` for the outcome.
