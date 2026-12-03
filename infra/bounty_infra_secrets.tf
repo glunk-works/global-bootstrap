@@ -10,8 +10,8 @@
 #
 # Supplying the values: the variables have no default, so every host plan and apply of this
 # module needs both. Their real values are never set from a tfvars file (infra/terraform.tfvars
-# included) or a CI variable; the PR plan workflow's placeholders are not values (see below). Both values are single-line; the operator key is one SSH public key in
-# authorized_keys format.
+# included) or a CI variable; the PR plan workflow's placeholders are not values (see below).
+# Both values are single-line; the operator key is one SSH public key in authorized_keys format.
 #
 # Routine apply: run scripts/apply.ps1. It reads both current values from SSM Parameter Store
 # as admin-sso (through that permission set, not through a grant in this module) and sets them

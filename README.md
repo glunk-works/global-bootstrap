@@ -50,6 +50,9 @@ Because this repository manages the state storage for the entire organization, i
    secret values, set by hand from a prompt that does not echo; see the header of
    `infra/bounty_infra_secrets.tf`.
 
+   `findings_bucket_name` has no default and comes only from `infra/terraform.tfvars`, so a fresh
+   bootstrap of another organization edits that line in `infra/terraform.tfvars` first.
+
 **Important:** The S3 bucket name must be globally unique across all of AWS.
 
 ---
