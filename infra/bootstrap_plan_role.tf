@@ -18,9 +18,18 @@
 # So the PR plan shows what the PR changes against the recorded state and is drift-blind; the
 # plan scripts/apply.ps1 makes before every apply stays the authoritative one.
 #
-# A CHANGE TO THIS ROLE IS NOT PLANNED WITH ITSELF: the workflow assumes the role as applied in
-# AWS, so a PR that changes bootstrap_plan_policy (a grant the plan needs, say) can fail its own
-# bootstrap-plan run until the change is applied by hand. Re-run the job after the apply (#125).
+# A CHANGE TO THIS ROLE IS NOT PLANNED WITH ITSELF: the workflow assumes the role, its trust
+# policy and its permission policy as currently applied in AWS, so any change to them takes
+# effect only after the hand apply. A PR whose own run needs a new grant therefore fails that
+# run until the apply. A trust-policy change (the bootstrap_plan_subject literal, say) is not
+# tested by its own pre-apply run, because the subject the run presents comes from GitHub, not
+# from this file. Once it is applied, a trust policy that no longer matches what the run
+# presents makes every later run fail at the assume-role step, before init or plan, so the
+# post-apply re-run is the check that the new trust still admits the run. Re-run the job after
+# the apply (#125). The re-run waits for the `pr-plan` Environment approval again, and approving
+# it means what APPROVAL RESIDUAL below says. A change that moves the subject to a different
+# Environment needs that Environment to exist, with the maintainer as required reviewer,
+# before any PR that names it is opened.
 #
 # The grants are the minimum for that plan: the state object, the state bucket's prefix list,
 # a read-only describe of the state lock table (the provider describes
