@@ -113,3 +113,38 @@ Environment is recreated with no protection rules by the next run that names it,
 rule must exist whenever the plan role does. Approving a PR's run executes that PR's own workflow
 and code with the plan role's read credentials, so the approval follows a read of the whole PR
 diff, the same trade-off GB-D10 records for this repo's own plan role.
+
+## GB-D13: Shared state locking moves off DynamoDB in three phases (#7)
+
+The maintainer decided to adopt the S3 state lock file (`use_lockfile`) for the shared state
+backend, in place of the `global-tofu-lock` DynamoDB table, in phases. (This lock file is
+unrelated to the provider dependency lock file `infra/.terraform.lock.hcl`, and to
+`-lockfile=readonly`, which this repo already calls "lock file".) Phase one: each consumer
+backend holds both locks at once, `use_lockfile` and `dynamodb_table`. Phase two: consumers drop
+`dynamodb_table`. Phase three: this repo removes the `state_locks` table and whatever exists only
+for it. This entry records the decision only and changes no infrastructure; each phase is a
+later task.
+
+The first reason is cost. The `PAY_PER_REQUEST` table goes away. Lock operations become requests
+on the existing state bucket, so locking still costs something, but nothing is provisioned for
+it. The second reason is per-project scope. Lock state moves under each project's own state
+prefix, so locking gets the same per-project scope as the state grant (the
+`AllowReadWriteToSpecificPrefix` statement of `pipeline_state_policy` in `infra/main.tf`), and
+phase three removes the table-wide `AllowDynamoDBStateLocking` grant. The timing reason: the
+table has few consumers now, so the migration is cheaper now than after another consumer joins.
+bedrock-serverless-rag's plan to move onto the table as it exists today proceeds independently.
+
+The OpenTofu facts below are attributed to OpenTofu's documentation as read on 2026-12-03, the
+date of this entry, and are not stated as bare fact:
+
+- The S3 backend supports `use_lockfile` from OpenTofu 1.10, so every consumer repo has to be
+  on 1.10 or later. The 1.10 documentation of the S3 backend describes `use_lockfile` and the
+  1.9 documentation does not; the OpenTofu 1.10.0 release post lists native S3 state locking.
+  The documentation gives no "added in" sentence for it.
+- OpenTofu's S3 backend documentation says that both the S3 and the DynamoDB locking mechanisms
+  are fully supported and that the OpenTofu team has no plans to deprecate either option.
+- The same documentation presents `use_lockfile=true` alongside `dynamodb_table` as the first
+  migration step: the lock is acquired in S3 first and then in DynamoDB, and counts as acquired
+  only when both succeed. Phase one relies on this.
+- The documentation says the lock file is an object in the same bucket that stores the state,
+  and for workspaces that it is stored right next to its related state object.
