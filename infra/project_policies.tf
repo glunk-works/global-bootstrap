@@ -343,9 +343,10 @@ resource "aws_iam_policy" "bedrock_rag_workload_policy" {
         Action   = ["aoss:CreateAccessPolicy", "aoss:UpdateAccessPolicy"]
         Resource = "*"
         Condition = {
-          # Keep a single-valued operator (StringEquals, or the StringLike fallback named above); never
-          # a ForAllValues: or ForAnyValue: qualifier. ForAllValues: would widen the grant, because it
-          # also matches a request where aoss:index is absent or empty (a policy carrying no index rule).
+          # The only allowed operators are StringEquals, or the StringLike fallback named above;
+          # no other operator is allowed, and never a ForAllValues: or ForAnyValue: qualifier.
+          # ForAllValues: would widen the grant, because it also matches a request where
+          # aoss:index is absent or empty (a policy carrying no index rule).
           StringEquals = {
             "aoss:index" = "bedrock-rag-store/*"
           }
