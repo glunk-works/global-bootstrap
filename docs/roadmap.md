@@ -4,7 +4,7 @@ Status last checked against `main` on 2026-12-03.
 
 ## Status
 
-"Applied" below rests on one record. `scripts/apply.ps1` plans the whole `infra/` root against AWS, with no target and with a refresh. `.ai/next-steps.md` records that the apply for #108 (issue #30, commit `0dbd497`) planned 2 to add, 0 to change and 0 to destroy, so every `infra/` change merged before #108 was already in AWS at that plan. The cursor entry from commit `218bb10`, which records #86 and #92 as applied through the script, agrees. The repo records nothing about an apply after that one.
+"Applied" below rests on one record. `scripts/apply.ps1` plans the whole `infra/` root against AWS, with no target and with a refresh. `.ai/next-steps.md` (commit `28a0d3b`) records that the apply for #108 (issue #30, commit `0dbd497`) planned 2 to add, 0 to change and 0 to destroy, so every `infra/` change merged before #108 was already in AWS at that plan. The cursor entry from commit `218bb10`, which records #86 and #92 as applied through the script, agrees. The repo records nothing about an apply after that one.
 
 | Area | Status | Notes |
 |---|---|---|
