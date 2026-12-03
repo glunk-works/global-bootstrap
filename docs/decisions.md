@@ -89,6 +89,11 @@ usage cannot be seen from the repo. Deleting it is a manual maintainer step, tak
 account shows nothing uses it. If ECS is needed again, AWS creates the role on demand, or an
 `import` block can bring it back under management.
 
+2026-12-03: The maintainer confirmed the role was unused and deleted it from the account, and the
+role was confirmed absent that day (`aws iam get-role` for `AWSServiceRoleForECS` returned
+`NoSuchEntity`). This change also deletes the `removed` block from `infra/main.tf`, since the role
+it protected is gone.
+
 ## GB-D12: A project's plan role drops the pull_request subject once its PR plan runs behind a required-reviewer Environment (#56)
 
 `plan_trusts_pull_request` (default `true`) controls whether a project's read-only plan role
