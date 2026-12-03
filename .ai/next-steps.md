@@ -1,16 +1,16 @@
 # Next steps
 
-**Now:** S1 (Pipeline guardrails and IAM hardening): every task merged and the milestone has no open issue. Awaiting the sprint close (roadmap entry, HITL Gate, archive, retro).
+**Now:** S3 (Docs truth-up: threat model and decisions), in `planning`.
 
 **Just done:**
-- **S1 lanes merged:** #117 (#43, `07a3725`), #116 (#114, `9bb9d04`), #120 (#44, `4523d7a`), #121 (#68, `64852b9`), #122 (#119, `d8309bd`) and #129 (#125, `20475aa`). #125 was opened mid-sprint, once #122 let `bootstrap-plan` reach Plan and it failed on `dynamodb:DescribeTable`.
-- **Pulled forward from S3:** #126 (#40, `ec72278`), #127 (#57, `2e146e9`) and #128 (#82, `b3d26f1`, the roadmap truth-up).
-- **Host apply after #121 and #129:** `bounty_infra_policy` and `bootstrap_plan_policy` updated in place, as expected.
-- **Filed:** #130 (Dependabot for Actions and the dev container image) on S3. Review findings left unmilestoned for planning: #118 (from #117), #123 (from #122: no required check catches a lock file missing a Linux `h1:` hash) and #124 (from #121: no test pins `bounty_infra_policy`'s statement set).
-- **Critic pass:** none by this session, which wrote no code: it drove spec and lane sessions, each of which ran its own.
+- S1 closed and archived: roadmap entry #133, `.ai/archive/` git-ignored (#134), milestone 1 closed, final ledger in `.ai/archive/S1-next-steps.md`. The two live checks were deferred to #132; "bootstrap-plan reaches a plan" is now ticked there (run 47133908016 on #135 printed "No changes"). The bounty-infra SSM check is still open.
+- S1 retro: #135 (open) says in `infra/bootstrap_plan_role.tf` that a plan-role change fails its own PR plan until applied. An upstream claude-workbench issue (`lane.sh prep` always writes `Closes #N`) is drafted for the maintainer to file from the host; the App cannot reach that repo.
+- Critic pass: none by this session (no code diff of its own; #135 is a comment-only change).
 
-**Next:** Close S1: open the docs PR marking S1 done in `docs/roadmap.md` (status row plus closing commit `20475aa`), then, once it merges and the maintainer passes the S1 HITL Gate, run `/way-of-working:archive-sprint`, then `/way-of-working:retro`. Model: opus (architect).
+**Milestone close:** closed — milestone 1, "S1: Pipeline guardrails and IAM hardening" (0 open issues, verify --plan match).
 
-**HITL Gate: OPEN** — S1 sprint close: the maintainer confirms the two live checks (an approved bootstrap-plan run, e.g. gh run rerun 47129332937 --failed, prints a plan after the #121/#129 apply; bounty-infra still reads its two SSM parameters) or records them as deferred and tracked, then approves the archive.
+**Next:** plan S3: Docs truth-up: threat model and decisions (milestone 3). `/way-of-working:plan-sprint` can help triage the seven unmilestoned open issues (#71, #106, #107, #118, #123, #124, #132) first; then pick S3's first task and anchor it via `/way-of-working:handoff`. Model: opus (architect).
 
-**Pointers:** roadmap `docs/roadmap.md`; sprint plan https://github.com/glunk-works/global-bootstrap/milestone/1
+**HITL Gate: OPEN** — first anchor for milestone 3: the maintainer confirms S3 (Docs truth-up: threat model and decisions) works from milestone 3.
+
+**Pointers:** roadmap `docs/roadmap.md`; sprint plan https://github.com/glunk-works/global-bootstrap/milestone/3
