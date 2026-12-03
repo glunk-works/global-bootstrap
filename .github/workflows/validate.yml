@@ -16,9 +16,11 @@ jobs:
           tofu_version: 1.11.6
       - name: Format check
         run: tofu fmt -check -recursive
+      # The init is read-only so this step fails when the committed lock file lacks a hash
+      # for the runner's platform, instead of the runner recording it and staying green.
       - name: Validate
         working-directory: infra
-        run: tofu init -backend=false && tofu validate
+        run: tofu init -backend=false -lockfile=readonly && tofu validate
       - name: Test
         working-directory: infra
         run: tofu test
