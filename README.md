@@ -126,9 +126,10 @@ To connect your application repositories (e.g., `example-app`) to this global in
 Before a pipeline can run, it must be authorized.
 
 1. Open `infra/variables.tf` in this repository.
-2. Add a new block to the `projects` map specifying the repository name and the strictly allowed IAM actions.
-3. Merge the `projects` change to `infra/variables.tf` through a PR, then run [Routine apply](#routine-apply) from an up-to-date `main` to generate the new IAM Role.
-4. Note the generated Role ARN from the output.
+2. Add a new entry to the `projects` map. An entry carries `repo_name` and, optionally, the trust settings documented in the comments on the variable (`plan_role`, `extra_oidc_subjects`, `apply_trusts_main`, `extra_plan_oidc_subjects`, `plan_trusts_pull_request` and `oidc_subject_prefix`). It holds no IAM actions or workload grants.
+3. Add the project's least-privilege grants in `infra/project_policies.tf`, as its own `aws_iam_policy` plus an `aws_iam_role_policy_attachment` to the generated apply role (`aws_iam_role.github_actions_role`, indexed by the project's map key); `bounty_infra_policy` and `bounty_infra_attach` are the example. A project with `plan_role = true` also gets a read-only plan role (`aws_iam_role.github_actions_plan_role`): add its read-only policy and an attachment to that role in `infra/plan_roles.tf` (`bounty_infra_plan_policy` and `bounty_infra_plan_attach` are the example), and give it a Deny on the findings bucket and its key, either inside the plan policy (as bounty-infra does) or as a standalone Deny policy attached to both roles (as bedrock-serverless-rag does with `bedrock_rag_findings_deny`).
+4. Merge the `projects` entry in `infra/variables.tf`, the project's apply-role policy in `infra/project_policies.tf` and, for a project with `plan_role = true`, its plan-role policy in `infra/plan_roles.tf` through one PR, then run [Routine apply](#routine-apply) from an up-to-date `main` to generate the new IAM Role.
+5. Note the generated Role ARN from the `github_actions_role_arns` output. A project with `plan_role = true` gets its plan role ARN from the separate `github_actions_plan_role_arns` output (`infra/outputs.tf`).
 
 ### 2. Application `backend.tf`
 
