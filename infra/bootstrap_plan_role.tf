@@ -29,7 +29,7 @@
 # the apply (#125). The re-run waits for the `pr-plan` Environment approval again, and approving
 # it means what APPROVAL RESIDUAL below says. A change that moves the subject to a different
 # Environment needs that Environment to exist, with the maintainer as required reviewer,
-# before the apply.
+# before any PR that names it is opened.
 #
 # The grants are the minimum for that plan: the state object, the state bucket's prefix list,
 # a read-only describe of the state lock table (the provider describes
