@@ -7,6 +7,16 @@
 # the run's log is public. So the maintainer reads the whole PR diff, workflow and infra/ alike,
 # before approving. The plan is drift-blind (-refresh=false): the plan scripts/apply.ps1 makes
 # before every apply stays the authoritative one. Nothing here applies.
+#
+# The job is skipped for a pull request Dependabot opened, and for a run Dependabot triggers:
+# - A run Dependabot triggers gets empty secrets, so it fails at the credentials step, and
+#   approving it only executes the bumped upstream action code in a job holding `id-token: write`.
+# - A run a human triggers on a Dependabot PR gets the normal secrets and could run the bumped
+#   action code with plan credentials. It is skipped so that code never runs with plan
+#   credentials before the maintainer has reviewed the upstream changes and merged the bump.
+# The skip lives in this PR's own copy of the file, so a PR that changes or drops it meets the
+# `pr-plan` approval like any other PR. `bootstrap-plan` is not a required check, so a skipped
+# job blocks nothing.
 name: bootstrap-plan
 
 on:
@@ -24,6 +34,7 @@ concurrency:
 
 jobs:
   plan:
+    if: github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     environment: pr-plan
     timeout-minutes: 15
