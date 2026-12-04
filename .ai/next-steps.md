@@ -1,15 +1,16 @@
 # Next steps
 
-**Now:** S4 (Lock-file and CI checks), `implementing`, anchored on milestone 4 (first anchor, gate open below).
+**Now:** S4 (Lock-file and CI checks), `implementing`, anchored on milestone 4 (task #160).
 
 **Just done:**
-- S3 closed: roadmap marked done in #167 (9e4ab74), archived (snapshot `.ai/archive/S3-next-steps.md`), milestone 3 closed with 0 open issues. Retro: one feedback memory written; nothing filed.
-- #168 filed to track the deferred live check from #162: at the next `scripts/apply.ps1` run, answer anything but `yes` if the plan shows any action on `aws_iam_service_linked_role.ecs`.
-- Plan-sprint pass, all live, nothing staged (no sync PR of its own; folded into this handoff): findings #71 and #163 kept as tasks. #163 placed in S4 as build-order step 6, depends_on #123 (`milestone-desc.sh` live ok). #71, #107, #132 and #168 stay unmilestoned. Triage comments posted on #163 and #168.
-- Critic pass: none by this session (no code diff).
+- S4 first wave and second wave merged: #172 (#123, read-only init in `validate`), #171 (#124, bounty_infra_policy test), #170 (#106, S3 lock file beside DynamoDB; one-time `init -reconfigure` done, dual lock confirmed in the bucket's version listing), #175 (#152, plan job skipped on Dependabot PRs), #177 (#163, plan-evidence approval rule in README). `main` at e1684b6. Maintainer confirmed milestone 4 and its build order; first-anchor gate closed.
+- Specs for #160 and #173 posted, reviewed by the driver and reacted. #160 needs three host-side `wow-publish` runs (change, throwaway wrong-hash commit, restore) and an approved `bootstrap-plan` run read before approval.
+- #168 closed: the first apply after #162 planned no changes. #69 closed (already documented). #65 closed as decided (keep SSM parameters in the main root); #64 scope widened to record that tradeoff in GB-D8.
+- Plan-sprint passes, all live, nothing staged (folded into this handoff): S2 (milestone 2) description rewritten into a readable build order (#13, #15, #14, #16, #64). Reviewer findings #173 and #174 kept as tasks and placed in S4 as steps 8 and 7 (`milestone-desc.sh` live ok); #71, #107, #132 stay unmilestoned.
+- Critic pass: none by this session (driver, no code diff).
 
-**Next:** task #123 — start S4 from milestone 4: hand the first wave of spec commands (#123, #124, #106, each depends_on none) as one wowl -Spec run per issue, review each spec report, then start lanes in build order. Model: opus (architect).
+**Next:** task #160 — start S4 lanes for #160 (ci/pin-tofu-checksum, critics architect,security-critic) and #173 (docs/tflock-accumulation-note, critics architect,docs-consistency) with /way-of-working:lanes start, both specs reviewed and reacted; hand the #174 spec command once #160 merges. Model: opus (architect).
 
-**HITL Gate: OPEN** — first anchor for milestone 4: confirm S4 works from milestone 4 and its build order (#123, #124, #106, #152, #160, #163) before lanes start
+**HITL Gate: NONE OPEN** — next gate: the maintainer code-owner approval of each S4 lane PR
 
 **Pointers:** roadmap `docs/roadmap.md`; sprint plan https://github.com/glunk-works/global-bootstrap/milestone/4
