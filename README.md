@@ -204,6 +204,8 @@ Removing a project's entry deletes its IAM roles, not its state. The objects und
    aws s3api list-object-versions --bucket BUCKET --prefix PROJECT/
    ```
 
+   For a project whose backend used `use_lockfile` (GB-D13 phase one or later), the listing also shows the lock file's entries: a key ending in `.tflock` beside the state key, with one noncurrent version and one delete marker per lock cycle. A project whose backend never used `use_lockfile` has none. Step 4 deletes them by version id like every other listed version, if the state is being deleted.
+
    Also list the lock table's items for that prefix (the digest item is named `BUCKET/PROJECT/terraform.tfstate-md5`):
 
    ```bash

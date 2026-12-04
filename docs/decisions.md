@@ -153,3 +153,19 @@ date of this entry, and are not stated as bare fact:
   only when both succeed. Phase one relies on this.
 - The documentation says the lock file is an object in the same bucket that stores the state,
   and for workspaces that it is stored right next to its related state object.
+
+2026-12-04: The lock file leaves versions behind. The state bucket is versioned
+(`aws_s3_bucket_versioning.state_versioning` in `infra/main.tf`) and has no lifecycle
+configuration, so each lock cycle under `use_lockfile` leaves one noncurrent version of the lock
+file and one delete marker under the state prefix, for this repo and for each consumer in phase one
+or later. This rests on the lock object being written when the lock is taken and deleted on unlock
+without a version id; this note does not re-read OpenTofu's documentation for that, so treat it as
+the expected behaviour, to be confirmed against a version listing. Nothing expires these entries.
+The maintainer accepts the accumulation: the objects are tiny and the cost is negligible. No
+lifecycle rule is added, for three reasons. AWS's S3 User Guide page on lifecycle configuration
+elements, read on 2026-12-04, describes a rule's filter as selecting by key prefix, object tags and
+object size, and describes no key-suffix filter, so a rule cannot be scoped to `.tflock` keys. This
+repo does not know the state key each consumer chooses under its project prefix, so a prefix cannot
+stand in for the suffix. A rule that expires noncurrent versions generally would also expire the
+state file's own earlier versions, which the bucket's versioning exists to keep. The entries show up
+in the version listing that the README's Retiring a Project section tells the maintainer to read.
