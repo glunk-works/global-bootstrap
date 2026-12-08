@@ -50,7 +50,7 @@ jobs:
           tofu_version: 1.11.6
           checksums: "68026be376f8910a318645acc65f21da8b39ab86946cb0dd6cd16ef1705f34b3" # SHA-256 of tofu_1.11.6_linux_amd64.zip from the release's SHA256SUMS; update in the same PR as any tofu_version bump
           tofu_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
           aws-region: us-east-1
